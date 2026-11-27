@@ -5,7 +5,7 @@ from collections import deque
 
 FACTOR = 10
 ROBOT_CLEARANCE = 0.50
-MAX_WALL_DISTANCE = 2.0
+MAX_WALL_DISTANCE = 1.5
 VIEWPOINT_STEP = 2
 
 VIEW_DISTANCE = 2.0
@@ -68,26 +68,34 @@ def find_viewpoints(msg, free, starts, factor=FACTOR):
 
     return list(zip(xs, ys))
 
-def wall_step_distance(wall_cells, free, max_steps):
+def wall_step_distance(wall_cells, free, max_steps, closer_is_more=False):
+    """Accumulated score: every wall cell runs its own BFS through free
+    space and adds a weight to each cell it reaches within max_steps."""
     h, w = wall_cells.shape
-    dist = np.full((h, w), -1, dtype=int)
-    q = deque()
 
-    for r, c in zip(*np.nonzero(wall_cells)):
-        dist[r, c] = 0
-        q.append((r, c))
+    # Same convention as before: walls = 0, unreached / non-free = -1
+    score = np.full((h, w), -1, dtype=int)
+    score[wall_cells] = 0
 
-    while q:
-        r, c = q.popleft()
-        if dist[r, c] >= max_steps:
-            continue
-        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nr, nc = r + dr, c + dc
-            if 0 <= nr < h and 0 <= nc < w and free[nr, nc] and dist[nr, nc] == -1:
-                dist[nr, nc] = dist[r, c] + 1
-                q.append((nr, nc))
-
-    return dist
+    for wr, wc in zip(*np.nonzero(wall_cells)):
+        seen = {(wr, wc)}
+        q = deque([(wr, wc, 0)])
+        while q:
+            r, c, d = q.popleft()
+            if d >= max_steps:
+                continue
+            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nr, nc = r + dr, c + dc
+                if (0 <= nr < h and 0 <= nc < w and free[nr, nc]
+                        and (nr, nc) not in seen):
+                    seen.add((nr, nc))
+                    step = d + 1
+                    weight = (max_steps - step + 1) if closer_is_more else step
+                    if score[nr, nc] < 0:
+                        score[nr, nc] = 0
+                    score[nr, nc] += weight
+                    q.append((nr, nc, step))
+    return score
 
 
 def find_reachable(msg, free, starts, factor=FACTOR):

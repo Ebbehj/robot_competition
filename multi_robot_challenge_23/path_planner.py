@@ -92,7 +92,6 @@ class PathPlannerNode(Node):
         self.assigned_region = msg.data
         self.peak_index = 0
         self.started = False
-        self.get_logger().info(f"Tildelt region {msg.data}")
 
     def get_region_peaks(self):
         return [
@@ -113,7 +112,6 @@ class PathPlannerNode(Node):
 
     def reject(self, reason):
         self.publish_route([])
-        self.get_logger().warning(reason)
 
     def map_callback(self, msg):
         # Ikke stopp roboten hvis kartet er uendret
@@ -135,7 +133,6 @@ class PathPlannerNode(Node):
             return
         self.grid = np.array(msg.data).reshape(msg.info.height, msg.info.width)
         self.map_msg = msg
-        self.get_logger().info("Kart mottatt.")
 
     def graph_callback(self, msg):
        
@@ -177,11 +174,8 @@ class PathPlannerNode(Node):
         self.clearance = clearance
         self.peaks = peaks
         self.last_graph_data = msg.data
-        self.get_logger().info(f"Kartgraf klar: {len(graph)} noder.")
 
-        self.get_logger().info(f"Antall peaks mottatt: {len(self.peaks)}")
         region_peaks = self.get_region_peaks()
-        self.get_logger().info(f"Antall peaks i min region: {len(region_peaks)}")
 
     def clicked_callback(self, msg):
         # Klikket velger nærmeste eksisterende node, ikke et nytt rutepunkt.
@@ -198,7 +192,6 @@ class PathPlannerNode(Node):
             self.positions[node][0] - msg.point.x,
             self.positions[node][1] - msg.point.y,
         ))
-        self.get_logger().info(f"Klikket valgte {goal} på {self.positions[goal]}.")
         self.plan_to_goal(goal)
 
     def goal_callback(self, msg):
@@ -252,10 +245,7 @@ class PathPlannerNode(Node):
             if path is None:
                 continue
             self.publish_route(path)
-            self.get_logger().info(
-                f"Rute: {' -> '.join(path)}. Grafkostnad: {cost:.2f} m. "
-                "Robotens forbindelse til startnoden er også kartkontrollert."
-            )
+            
             return True
         self.reject("Ingen farbar tilkobling til en grafdel som når målet. Ingen kjøring.")
 
@@ -276,9 +266,7 @@ class PathPlannerNode(Node):
             )
         )
 
-        self.get_logger().info(
-            f"Region {peak['region_id']} -> grafnode {goal}"
-        )
+        
 
         return self.plan_to_goal(goal)
 
@@ -301,9 +289,7 @@ class PathPlannerNode(Node):
         # Har roboten besøkt alle peaks?
         if self.peak_index >= len(region_peaks):
 
-            self.get_logger().info(
-                "Alle peaks i regionen er besøkt!"
-            )
+            
 
             self.started = True
             return
@@ -311,10 +297,7 @@ class PathPlannerNode(Node):
         # Velg neste peak
         peak = region_peaks[self.peak_index]
 
-        self.get_logger().info(
-            f"Planlegger rute til peak "
-            f"{self.peak_index + 1}/{len(region_peaks)}: {peak}"
-        )
+        
 
         # Beregn ruten
         success = self.plan_to_peak(peak)
@@ -333,9 +316,7 @@ class PathPlannerNode(Node):
         # Gå videre til neste peak
         self.peak_index += 1
 
-        self.get_logger().info(
-            f"Rute fullført. Neste peak-indeks: {self.peak_index}"
-        )
+        
 
         # Tillat automatisk planlegging av neste rute
         self.started = False

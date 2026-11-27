@@ -51,7 +51,7 @@ class PathFollowerNode(Node):
         self.last_node_tolerance = 0.1             # Meter, siste punkt.
         self.Kp = 1.0                              # Forsterkning av vinkelfeilen.
         self.max_angular_speed = 3.0               # rad/s
-        self.max_linear_speed = 20.0           # m/s
+        self.max_linear_speed = 1.0           # m/s
         self.max_pose_age = 0.5                    # Simuleringssekunder.
         self.lookahead_points = 5
 
